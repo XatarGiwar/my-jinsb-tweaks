@@ -1,0 +1,12 @@
+{
+  "id": "local.sidebuttonlog",
+  "name": "SideButtonLog",
+  "version": "1.0",
+  "author": "Me",
+  "section": "Diagnostics",
+  "description": "Writes every side button press SpringBoard receives to jinsb's log, with the display state before and after. It changes nothing.",
+  "prefs": [
+    { "key": "methods", "title": "List the button's methods at start", "kind": "switch", "default": true },
+    { "kind": "note", "title": "Let the phone go to Always On, press the side button 20 times with 10 seconds between presses, then compare with the number of PRESS lines in the log." }
+  ]
+}

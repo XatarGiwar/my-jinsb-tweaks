@@ -1,0 +1,21 @@
+{
+ "id": "local.sidebuttonlog",
+ "name": "SideButtonLog",
+ "version": "1.0",
+ "author": "Me",
+ "description": "Writes every side button press SpringBoard receives to jinsb's log, with the display state before and after. It changes nothing.",
+ "section": "Diagnostics",
+ "prefs": [
+  {
+   "key": "methods",
+   "title": "List the button's methods at start",
+   "kind": "switch",
+   "default": true
+  },
+  {
+   "kind": "note",
+   "title": "Let the phone go to Always On, press the side button 20 times with 10 seconds between presses, then compare with the number of PRESS lines in the log."
+  }
+ ],
+ "script": "// SideButtonLog - records the side button presses SpringBoard receives. It only looks: every hook passes the call on.\n// The class and method names come from earlier iOS versions. One that iOS 27 does not have is reported and skipped.\nconst BUTTON = \"SBLockHardwareButton\", ACTIONS = \"SBLockHardwareButtonActions\";\nconst targets = [\n  [BUTTON, \"buttonDown:\"], [BUTTON, \"singlePress:\"], [BUTTON, \"doublePress:\"], [BUTTON, \"longPress:\"],\n  [ACTIONS, \"performInitialButtonDownActions\"], [ACTIONS, \"performInitialButtonUpActions\"], [ACTIONS, \"performSinglePressAction\"],\n];\nconst NEW_PRESS = 1.5;                                  // seconds without an event after which the next one is a new press\nlet presses = 0, last = 0;\n\nconst time = () => { const d = new Date(), p = (n, w) => String(n).padStart(w, \"0\"); return `${p(d.getHours(), 2)}:${p(d.getMinutes(), 2)}:${p(d.getSeconds(), 2)}.${p(d.getMilliseconds(), 3)}`; };\n\n// What SpringBoard says about the display, as raw values. Only getters this iOS has are asked, found once at start.\nlet light = null, getters = [];\nfunction findDisplay() {\n  const c = cls(\"SBBacklightController\");\n  light = c && c.respondsToSelector_(\"sharedInstance\") ? c.sharedInstance() : null;\n  if (light) getters = [\"screenIsOn\", \"screenIsDim\", \"backlightState\"].filter(g => light.respondsToSelector_(g));\n  log(\"display getters:\", getters.join(\", \") || \"none found\");\n}\nfunction display() {\n  try { return getters.map(g => `${g}=${light.call(g)}`).join(\" \") || \"unknown\"; } catch (e) { return \"not read: \" + e; }\n}\n\nfunction seen(name) {\n  const now = Date.now(), fresh = now - last > NEW_PRESS * 1000;\n  last = now;\n  if (!fresh) { log(`${time()}   ${name}`); return; }\n  const n = ++presses, before = display();\n  log(`${time()} PRESS ${n} ${name} | before: ${before}`);\n  after(1, () => log(`${time()} PRESS ${n} one second later: ${display()}`));\n}\n\nfunction listMethods() {\n  for (const name of [BUTTON, ACTIONS]) {\n    const c = cls(name);\n    if (!c) { log(\"no class\", name); continue; }\n    const lines = String(c._shortMethodDescription()).split(\"\\n\").map(s => s.trim()).filter(s => /press|button|wake/i.test(s));\n    log(`${name}: ${lines.length} methods`);\n    for (const line of lines) log(\"  \" + line);\n  }\n}\n\ntry { findDisplay(); } catch (e) { log(\"display: \" + e); }\nlet hooked = 0;\nfor (const [c, sel] of targets) {\n  if (hook(c, sel, (self, orig, ...args) => { try { seen(sel); } catch (e) { log(\"not logged: \" + e); } return orig(...args); })) hooked++;\n}\nlog(hooked ? `ready: ${hooked} of ${targets.length} methods hooked` : \"NOT READY: none of the methods exist on this iOS; send the method list above or below\");\ntry { if (pref(\"methods\")) listMethods(); } catch (e) { log(\"method list: \" + e); }\n"
+}

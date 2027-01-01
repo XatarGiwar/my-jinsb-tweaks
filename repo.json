@@ -1,0 +1,18 @@
+{
+ "name": "My Tweaks",
+ "description": "My own tweaks for jinsb.",
+ "packages": [
+  {
+   "id": "local.sidebuttonlog",
+   "name": "SideButtonLog",
+   "version": "1.0",
+   "author": "Me",
+   "description": "Writes every side button press SpringBoard receives to jinsb's log, with the display state before and after. It changes nothing.",
+   "section": "Diagnostics",
+   "file": "packages/local.sidebuttonlog-1.0.json",
+   "sha256": "c426d10c2677254702332939de1fd54c707fca26e32e5a1a082ed86747fab891",
+   "icon": "icons/local.sidebuttonlog.png"
+  }
+ ],
+ "icon": "icon.png"
+}
